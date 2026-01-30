@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>揚水試験解析ツール - Jacob & Theis Method</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background-color: white !important; padding: 0 !important; }
+            .report-card { border: none !important; shadow: none !important; }
+        }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none; margin: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <div class="max-w-7xl mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 no-print">
+            <div>
+                <h1 class="text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <i data-lucide="droplets" class="text-blue-600"></i> 揚水試験解析システム
+                </h1>
+                <p class="text-sm text-slate-500">ヤコブ直線法 ＆ タイス曲線解析ツール</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="exportCSV()" class="flex items-center gap-2 bg-white border border-slate-200 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-100 transition shadow-sm">
+                    <i data-lucide="file-down" class="w-4 h-4"></i> CSV保存
+                </button>
+                <button onclick="window.print()" class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-800 transition shadow-sm">
+                    <i data-lucide="printer" class="w-4 h-4"></i> PDF出力
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Sidebar: Inputs (no-print) -->
+            <aside class="lg:col-span-4 space-y-6 no-print">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">解析条件設定</h3>
+                    <div class="space-y-4 text-sm">
+                        <div>
+                            <label class="font-bold text-slate-600">現場名称</label>
+                            <input type="text" id="siteName" value="現場名称 A-1" oninput="calculate()" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="font-bold text-slate-600">揚水量 (L/min)</label>
+                                <input type="number" id="qLmin" value="200" oninput="calculate()" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600">観測距離 r (m)</label>
+                                <input type="number" id="distR" value="10" oninput="calculate()" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="font-bold text-slate-600">スクリーン長 (m)</label>
+                                <input type="number" id="screenL" value="5" oninput="calculate()" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600">静止水位 (m)</label>
+                                <input type="number" id="staticLevel" value="5.0" oninput="calculate()" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest">観測データ</h3>
+                        <button onclick="addRow()" class="text-blue-600 hover:bg-blue-50 p-1 rounded transition"><i data-lucide="plus-circle" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="overflow-y-auto max-h-[400px]">
+                        <table class="w-full text-xs" id="dataTable">
+                            <thead class="sticky top-0 bg-white">
+                                <tr class="border-b text-slate-400">
+                                    <th class="text-left py-2 font-normal">時間 (min)</th>
+                                    <th class="text-left py-2 font-normal">水位 (m)</th>
+                                    <th class="w-8"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-50">
+                                <!-- Table rows generated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main: Report Area -->
+            <div id="reportArea" class="lg:col-span-8 bg-white rounded-3xl shadow-xl border border-slate-200 p-8 md:p-12 print:p-0 print:shadow-none print:border-0 print:block">
+                <div class="border-b-2 border-slate-900 pb-6 mb-8 flex justify-between items-start">
+                    <div>
+                        <h2 class="text-3xl font-black text-slate-900 mb-1">揚水試験解析報告書</h2>
+                        <p class="text-xs font-bold text-slate-500 uppercase">Jacob Method & Theis Curve Analysis</p>
+                    </div>
+                    <div class="text-right text-[10px]">
+                        <p class="font-bold">現場名: <span id="displaySiteName">---</span></p>
+                        <p>出力日: <span id="displayDate">---</span></p>
+                    </div>
+                </div>
+
+                <!-- Result Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-[10px] font-black text-slate-400 uppercase mb-1">透水量係数 T</p>
+                        <p id="resT" class="text-2xl font-mono font-black text-blue-700">---</p>
+                        <p class="text-[10px] text-slate-400 font-bold mt-1">m²/s</p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-[10px] font-black text-slate-400 uppercase mb-1">透水係数 k</p>
+                        <p id="resK" class="text-2xl font-mono font-black text-indigo-700">---</p>
+                        <p class="text-[10px] text-slate-400 font-bold mt-1" id="kUnit">m/s</p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-[10px] font-black text-slate-400 uppercase mb-1">貯留係数 S</p>
+                        <p id="resS" class="text-2xl font-mono font-black text-emerald-700">---</p>
+                        <p class="text-[10px] text-slate-400 font-bold mt-1">Dimensionless</p>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="space-y-8">
+                    <div>
+                        <h4 class="text-xs font-black text-slate-900 uppercase border-l-4 border-slate-900 pl-2 mb-4">ヤコブ法（半対数プロット）</h4>
+                        <div class="chart-container">
+                            <canvas id="jacobChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="print:mt-20">
+                        <h4 class="text-xs font-black text-slate-900 uppercase border-l-4 border-slate-900 pl-2 mb-4">タイス法（両対数プロット）</h4>
+                        <div class="chart-container">
+                            <canvas id="theisChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Stats -->
+                <div class="mt-12 pt-8 border-t border-slate-100 grid grid-cols-2 gap-8 text-[10px] text-slate-500">
+                    <div>
+                        <p class="font-black text-slate-800 mb-2 underline tracking-widest uppercase">Analysis Details</p>
+                        <ul class="space-y-1" id="detailsList">
+                            <!-- Details via JS -->
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="font-black text-slate-800 mb-2 underline tracking-widest uppercase">Summary</p>
+                        <p id="summaryText" class="leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default Data
+        let data = [
+            { t: 1, l: 5.25 }, { t: 2, l: 5.38 }, { t: 3, l: 5.48 },
+            { t: 5, l: 5.62 }, { t: 10, l: 5.82 }, { t: 20, l: 6.05 },
+            { t: 50, l: 6.35 }, { t: 100, l: 6.58 }, { t: 200, l: 6.82 },
+            { t: 500, l: 7.13 }
+        ];
+
+        let jacobChart, theisChart;
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Math: Well Function Approximation
+        function wellFunction(u) {
+            if (u <= 0) return 0;
+            const euler = 0.5772156649;
+            if (u < 1) {
+                let sum = 0;
+                let fact = 1;
+                for (let i = 1; i < 10; i++) {
+                    fact *= i;
+                    sum += Math.pow(-1, i) * Math.pow(u, i) / (i * fact);
+                }
+                return -euler - Math.log(u) - sum;
+            }
+            return Math.exp(-u) / (u + 1);
+        }
+
+        function renderTable() {
+            const tbody = document.querySelector('#dataTable tbody');
+            tbody.innerHTML = '';
+            data.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-1"><input type="number" step="any" value="${row.t}" onchange="updateData(${idx}, 't', this.value)" class="w-full p-1 bg-transparent focus:ring-1 focus:ring-blue-100 rounded outline-none"></td>
+                    <td class="py-1"><input type="number" step="any" value="${row.l}" onchange="updateData(${idx}, 'l', this.value)" class="w-full p-1 bg-transparent focus:ring-1 focus:ring-blue-100 rounded outline-none font-bold"></td>
+                    <td class="text-right"><button onclick="removeRow(${idx})" class="text-slate-300 hover:text-red-500 transition"><i data-lucide="x" class="w-4 h-4"></i></button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        function updateData(idx, field, val) {
+            data[idx][field] = parseFloat(val) || 0;
+            calculate();
+        }
+
+        function addRow() {
+            data.push({ t: 0, l: 0 });
+            renderTable();
+        }
+
+        function removeRow(idx) {
+            data.splice(idx, 1);
+            renderTable();
+            calculate();
+        }
+
+        function calculate() {
+            const Q_lmin = parseFloat(document.getElementById('qLmin').value);
+            const r = parseFloat(document.getElementById('distR').value);
+            const screenL = parseFloat(document.getElementById('screenL').value);
+            const staticLevel = parseFloat(document.getElementById('staticLevel').value);
+            const siteName = document.getElementById('siteName').value;
+
+            document.getElementById('displaySiteName').innerText = siteName;
+            document.getElementById('displayDate').innerText = new Date().toLocaleDateString();
+
+            const Q = Q_lmin / (60 * 1000); // m3/s
+            
+            const processed = data
+                .filter(d => d.t > 0 && d.l >= staticLevel)
+                .map(d => ({
+                    t_sec: d.t * 60,
+                    s: d.l - staticLevel,
+                    logT: Math.log10(d.t * 60)
+                }))
+                .sort((a, b) => a.t_sec - b.t_sec);
+
+            if (processed.length < 3) return;
+
+            // Jacob Linear Fit (Latter 2/3)
+            const fitSlice = processed.slice(Math.floor(processed.length / 3));
+            const n = fitSlice.length;
+            const sumX = fitSlice.reduce((a, b) => a + b.logT, 0);
+            const sumY = fitSlice.reduce((a, b) => a + b.s, 0);
+            const sumXY = fitSlice.reduce((a, b) => a + b.logT * b.s, 0);
+            const sumX2 = fitSlice.reduce((a, b) => a + b.logT * b.logT, 0);
+
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+
+            const T = (2.303 * Q) / (4 * Math.PI * slope);
+            const t0 = Math.pow(10, -intercept / slope);
+            const S = (2.25 * T * t0) / (r * r);
+            const k = T / screenL;
+
+            // Display Results
+            document.getElementById('resT').innerText = T.toExponential(3);
+            document.getElementById('resK').innerText = k.toExponential(3);
+            document.getElementById('resS').innerText = S.toExponential(3);
+
+            document.getElementById('detailsList').innerHTML = `
+                <li>• 揚水量 Q: ${Q_lmin} L/min (${Q.toExponential(2)} m³/s)</li>
+                <li>• 観測点距離 r: ${r} m</li>
+                <li>• 回帰勾配 (slope): ${slope.toFixed(4)}</li>
+                <li>• 切片 (intercept): ${intercept.toFixed(4)}</li>
+                <li>• 限界時間 t₀: ${t0.toFixed(2)} s</li>
+            `;
+
+            document.getElementById('summaryText').innerText = `透水係数 k=${k.toExponential(2)} m/s から、この地層は主に${k > 1e-3 ? '砂礫質' : '砂質'}であると推測されます。ヤコブ法近似により T および S が算出されました。`;
+
+            updateCharts(processed, slope, intercept, T, S, Q, r);
+        }
+
+        function updateCharts(processed, slope, intercept, T, S, Q, r) {
+            const jacobCtx = document.getElementById('jacobChart').getContext('2d');
+            const theisCtx = document.getElementById('theisChart').getContext('2d');
+
+            if (jacobChart) jacobChart.destroy();
+            if (theisChart) theisChart.destroy();
+
+            // Jacob Chart
+            jacobChart = new Chart(jacobCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        { label: '観測データ', data: processed.map(d => ({ x: d.logT, y: d.s })), backgroundColor: '#334155' },
+                        { 
+                            label: 'ヤコブ回帰直線', 
+                            data: processed.map(d => ({ x: d.logT, y: slope * d.logT + intercept })), 
+                            type: 'line', borderColor: '#ef4444', borderDash: [5, 5], pointRadius: 0, fill: false 
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'log10(t [s])', font: { size: 10 } } },
+                        y: { reverse: true, title: { display: true, text: '低下量 s (m)', font: { size: 10 } } }
+                    },
+                    plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } }
+                }
+            });
+
+            // Theis Chart
+            theisChart = new Chart(theisCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        { label: '観測データ', data: processed.map(d => ({ x: d.t_sec, y: d.s })), backgroundColor: '#334155' },
+                        { 
+                            label: 'タイス標準曲線', 
+                            data: processed.map(d => ({ x: d.t_sec, y: (Q / (4 * Math.PI * T)) * wellFunction((r * r * S) / (4 * T * d.t_sec)) })), 
+                            type: 'line', borderColor: '#10b981', pointRadius: 0, fill: false 
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { type: 'logarithmic', title: { display: true, text: '時間 t (s)', font: { size: 10 } } },
+                        y: { type: 'logarithmic', title: { display: true, text: '低下量 s (m)', font: { size: 10 } } }
+                    },
+                    plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } }
+                }
+            });
+        }
+
+        function exportCSV() {
+            let csv = "Time(min),WaterLevel(m)\n";
+            data.forEach(d => csv += `${d.t},${d.l}\n`);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "pumping_test_data.csv";
+            link.click();
+        }
+
+        // Init
+        renderTable();
+        calculate();
+
+    </script>
+</body>
+</html>
+
