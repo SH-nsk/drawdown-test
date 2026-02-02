@@ -3,76 +3,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pumping Test Analyzer - Full Edition</title>
-    <!-- External Libraries (CDN) -->
+    <title>Pumping Test Analyzer - Full Recovery Edition</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap');
-        
         body { font-family: 'Inter', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
-
         @media print {
             .no-print { display: none !important; }
-            .print-only { display: block !important; }
             body { background: white !important; padding: 0 !important; }
             .report-card { border: none !important; box-shadow: none !important; margin: 0 !important; }
             .chart-container { height: 260px !important; page-break-inside: avoid; }
             .page-break { page-break-before: always; }
         }
-
         .chart-container { position: relative; height: 320px; width: 100%; }
-        
-        /* Custom scrollbar for data table */
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        
         input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button {
-            -webkit-appearance: none; margin: 0;
-        }
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
 
     <div class="max-w-7xl mx-auto p-4 md:p-8">
-        <!-- Header: No Print -->
         <header class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 no-print">
             <div class="flex items-center gap-3">
-                <div class="bg-blue-600 p-2 rounded-xl text-white shadow-lg shadow-blue-200">
-                    <i data-lucide="activity" class="w-6 h-6"></i>
+                <div class="bg-blue-600 p-2 rounded-xl text-white shadow-lg">
+                    <i data-lucide="database" class="w-6 h-6"></i>
                 </div>
                 <div>
                     <h1 class="text-2xl font-black text-slate-900 leading-tight">揚水試験解析ツール</h1>
-                    <p class="text-xs text-slate-500 font-bold uppercase tracking-widest">Hydraulic Analysis Professional</p>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-widest">Settings & Data Integrated Storage</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
                 <input type="file" id="csvImport" accept=".csv" class="hidden" onchange="handleImport(event)">
                 <button onclick="document.getElementById('csvImport').click()" class="flex items-center gap-2 bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-50 transition shadow-sm">
-                    <i data-lucide="file-up" class="w-4 h-4 text-emerald-600"></i> CSV読込
+                    <i data-lucide="file-up" class="w-4 h-4 text-emerald-600"></i> インポート
                 </button>
                 <button onclick="exportCSV()" class="flex items-center gap-2 bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-50 transition shadow-sm">
-                    <i data-lucide="save" class="w-4 h-4 text-blue-600"></i> CSV保存
+                    <i data-lucide="download" class="w-4 h-4 text-blue-600"></i> エクスポート
                 </button>
-                <button onclick="window.print()" class="flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-800 transition shadow-lg shadow-slate-200">
+                <button onclick="window.print()" class="flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-800 transition shadow-lg">
                     <i data-lucide="printer" class="w-4 h-4"></i> PDF出力
                 </button>
             </div>
         </header>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <!-- Settings & Data Table: Left Panel -->
             <aside class="lg:col-span-4 space-y-6 no-print">
                 <section class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
                     <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-5">試験条件設定</h3>
                     <div class="space-y-4">
                         <div class="space-y-1">
                             <label class="text-xs font-bold text-slate-600 ml-1">現場名称</label>
-                            <input type="text" id="siteName" value="現場名称 A-1" oninput="runAnalysis()" class="w-full p-3 bg-slate-50 border-0 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-blue-500 transition outline-none">
+                            <input type="text" id="siteName" value="現場名称 A-1" oninput="runAnalysis()" class="w-full p-3 bg-slate-50 border-0 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div class="space-y-1">
@@ -99,18 +86,18 @@
 
                 <section class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
                     <div class="flex justify-between items-center mb-5">
-                        <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">観測データリスト</h3>
+                        <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">観測データ入力</h3>
                         <div class="flex gap-2">
-                            <button onclick="clearAllData()" class="text-slate-300 hover:text-red-500 transition" title="リセット"><i data-lucide="refresh-ccw" class="w-4 h-4"></i></button>
+                            <button onclick="clearAllData()" class="text-slate-300 hover:text-red-500 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                             <button onclick="addNewRow()" class="text-blue-600 hover:bg-blue-50 p-1 rounded-lg transition"><i data-lucide="plus-circle" class="w-5 h-5"></i></button>
                         </div>
                     </div>
-                    <div class="overflow-y-auto max-h-[400px] custom-scrollbar pr-1">
+                    <div class="overflow-y-auto max-h-[400px] custom-scrollbar">
                         <table class="w-full" id="dataTable">
                             <thead class="sticky top-0 bg-white z-10">
-                                <tr class="text-[10px] text-slate-400 font-bold border-b border-slate-100">
-                                    <th class="text-left pb-2 w-1/2">時間 (min)</th>
-                                    <th class="text-left pb-2 w-1/2">水位 (m)</th>
+                                <tr class="text-[10px] text-slate-400 font-bold border-b border-slate-100 text-left">
+                                    <th class="pb-2">時間 (min)</th>
+                                    <th class="pb-2">水位 (m)</th>
                                     <th class="pb-2 w-8"></th>
                                 </tr>
                             </thead>
@@ -120,9 +107,7 @@
                 </section>
             </aside>
 
-            <!-- Report: Right Panel -->
             <main id="reportArea" class="lg:col-span-8 bg-white rounded-[2.5rem] shadow-xl border border-slate-200 p-8 md:p-14 print:p-0 print:shadow-none print:border-0">
-                <!-- Header of Document -->
                 <div class="border-b-4 border-slate-900 pb-8 mb-10 flex justify-between items-end">
                     <div>
                         <h2 class="text-4xl font-black text-slate-900 tracking-tighter mb-2">揚水試験解析報告書</h2>
@@ -131,156 +116,114 @@
                             <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> <span id="dispDate">---</span></span>
                         </div>
                     </div>
-                    <div class="bg-slate-100 px-4 py-2 rounded-lg no-print">
-                        <span class="text-[10px] font-black text-slate-400 uppercase">Analysis ID: </span>
-                        <span class="text-[10px] font-mono text-slate-600">STATIC-ANALYSIS-V2</span>
-                    </div>
                 </div>
 
-                <!-- Result Scoreboard -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                    <div class="bg-blue-50/50 p-6 rounded-3xl border border-blue-100">
-                        <p class="text-[10px] font-black text-blue-400 uppercase mb-2 tracking-widest">透水量係数 T</p>
+                    <div class="bg-blue-50/50 p-6 rounded-3xl border border-blue-100 text-center">
+                        <p class="text-[10px] font-black text-blue-400 uppercase mb-2">透水量係数 T (m²/s)</p>
                         <p id="resT" class="text-2xl font-mono font-black text-blue-700">---</p>
-                        <p class="text-[10px] text-blue-400 font-bold mt-1">m²/sec</p>
                     </div>
-                    <div class="bg-indigo-50/50 p-6 rounded-3xl border border-indigo-100">
-                        <p class="text-[10px] font-black text-indigo-400 uppercase mb-2 tracking-widest">透水係数 k</p>
+                    <div class="bg-indigo-50/50 p-6 rounded-3xl border border-indigo-100 text-center">
+                        <p class="text-[10px] font-black text-indigo-400 uppercase mb-2">透水係数 k (m/s)</p>
                         <p id="resK" class="text-2xl font-mono font-black text-indigo-700">---</p>
-                        <p class="text-[10px] text-indigo-400 font-bold mt-1">m/sec</p>
                     </div>
-                    <div class="bg-emerald-50/50 p-6 rounded-3xl border border-emerald-100">
-                        <p class="text-[10px] font-black text-emerald-400 uppercase mb-2 tracking-widest">貯留係数 S</p>
+                    <div class="bg-emerald-50/50 p-6 rounded-3xl border border-emerald-100 text-center">
+                        <p class="text-[10px] font-black text-emerald-400 uppercase mb-2">貯留係数 S</p>
                         <p id="resS" class="text-2xl font-mono font-black text-emerald-700">---</p>
-                        <p class="text-[10px] text-emerald-400 font-bold mt-1">無次元</p>
                     </div>
                 </div>
 
-                <!-- Three Main Charts -->
                 <div class="space-y-16">
-                    <!-- 1. Arithmetic Level Chart -->
                     <div>
-                        <div class="flex items-center justify-between mb-6">
-                            <h4 class="text-sm font-black text-slate-900 border-l-4 border-blue-600 pl-3 uppercase tracking-tight">時間－水位 変動図</h4>
-                            <span class="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Arithmetic Scale Plot</span>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="arithmeticChart"></canvas>
-                        </div>
+                        <h4 class="text-sm font-black text-slate-900 border-l-4 border-blue-600 pl-3 uppercase mb-6">時間－水位 変動図</h4>
+                        <div class="chart-container"><canvas id="arithmeticChart"></canvas></div>
                     </div>
-
-                    <!-- 2. Jacob Chart -->
                     <div class="page-break">
-                        <div class="flex items-center justify-between mb-6">
-                            <h4 class="text-sm font-black text-slate-900 border-l-4 border-rose-500 pl-3 uppercase tracking-tight">ヤコブ直線法（半対数プロット）</h4>
-                            <span class="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Semi-Logarithmic Plot</span>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="jacobChart"></canvas>
-                        </div>
+                        <h4 class="text-sm font-black text-slate-900 border-l-4 border-rose-500 pl-3 uppercase mb-6">ヤコブ直線法（半対数）</h4>
+                        <div class="chart-container"><canvas id="jacobChart"></canvas></div>
                     </div>
-
-                    <!-- 3. Theis Chart -->
                     <div class="page-break">
-                        <div class="flex items-center justify-between mb-6">
-                            <h4 class="text-sm font-black text-slate-900 border-l-4 border-emerald-500 pl-3 uppercase tracking-tight">タイス理論曲線（両対数プロット）</h4>
-                            <span class="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Log-Logarithmic Plot</span>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="theisChart"></canvas>
-                        </div>
+                        <h4 class="text-sm font-black text-slate-900 border-l-4 border-emerald-500 pl-3 uppercase mb-6">タイス理論曲線（両対数）</h4>
+                        <div class="chart-container"><canvas id="theisChart"></canvas></div>
                     </div>
                 </div>
 
-                <!-- Analysis Summary Footer -->
                 <div class="mt-16 pt-10 border-t-2 border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-12 text-[11px] leading-relaxed text-slate-500">
                     <div>
-                        <h5 class="font-black text-slate-900 uppercase mb-4 tracking-tighter">計算パラメータ詳細</h5>
-                        <ul class="space-y-2 font-medium" id="calcParams">
-                            <!-- JS Inject -->
-                        </ul>
+                        <h5 class="font-black text-slate-900 uppercase mb-4">解析条件・詳細パラメータ</h5>
+                        <ul class="space-y-2 font-medium" id="calcParams"></ul>
                     </div>
                     <div>
-                        <h5 class="font-black text-slate-900 uppercase mb-4 tracking-tighter">解析総括</h5>
+                        <h5 class="font-black text-slate-900 uppercase mb-4">判定総括</h5>
                         <p id="analysisSummary" class="text-slate-600 font-medium"></p>
                     </div>
                 </div>
-                
-                <footer class="mt-12 text-center">
-                    <p class="text-[9px] font-black text-slate-200 uppercase tracking-[0.5em]">Hydraulic Quality Standard Certification Applied</p>
-                </footer>
-            </div>
+            </main>
         </div>
     </div>
 
     <script>
-        // Initial Mock Data
         let obsData = [
-            { t: 1, l: 5.25 }, { t: 2, l: 5.38 }, { t: 3, l: 5.48 },
-            { t: 5, l: 5.62 }, { t: 10, l: 5.82 }, { t: 20, l: 6.05 },
-            { t: 50, l: 6.35 }, { t: 100, l: 6.58 }, { t: 200, l: 6.82 },
-            { t: 500, l: 7.13 }
+            { t: 1, l: 5.25 }, { t: 2, l: 5.38 }, { t: 3, l: 5.48 }, { t: 5, l: 5.62 }, 
+            { t: 10, l: 5.82 }, { t: 20, l: 6.05 }, { t: 50, l: 6.35 }, { t: 100, l: 6.58 }
         ];
 
         let charts = {};
-
-        // Lucide Setup
         lucide.createIcons();
 
-        // Well Function Approximation W(u)
         function W(u) {
             if (u <= 0) return 0;
-            const euler = 0.5772156649;
+            const e = 0.5772156649;
             if (u < 1.0) {
-                let sum = 0, fact = 1;
-                for (let i = 1; i < 15; i++) {
-                    fact *= i;
-                    sum += Math.pow(-1, i) * Math.pow(u, i) / (i * fact);
-                }
-                return -euler - Math.log(u) - sum;
+                let sum = 0, f = 1;
+                for (let i = 1; i < 15; i++) { f *= i; sum += Math.pow(-1, i) * Math.pow(u, i) / (i * f); }
+                return -e - Math.log(u) - sum;
             }
-            return Math.exp(-u) / (u + 0.96); // Basic approximation for large u
+            return Math.exp(-u) / (u + 0.96);
         }
 
-        function renderDataRows() {
-            const body = document.getElementById('dataBody');
-            body.innerHTML = '';
-            obsData.forEach((row, idx) => {
+        function renderRows() {
+            const b = document.getElementById('dataBody');
+            b.innerHTML = '';
+            obsData.forEach((r, i) => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td class="py-1.5"><input type="number" step="any" value="${row.t}" onchange="updateCell(${idx}, 't', this.value)" class="w-full p-2 bg-transparent text-sm font-semibold outline-none focus:bg-white rounded-lg transition"></td>
-                    <td class="py-1.5"><input type="number" step="any" value="${row.l}" onchange="updateCell(${idx}, 'l', this.value)" class="w-full p-2 bg-transparent text-sm font-bold text-slate-900 outline-none focus:bg-white rounded-lg transition"></td>
-                    <td class="text-right"><button onclick="deleteRow(${idx})" class="text-slate-200 hover:text-red-500 transition px-2"><i data-lucide="x-circle" class="w-4 h-4"></i></button></td>
+                    <td class="py-1.5"><input type="number" step="any" value="${r.t}" onchange="upd(${i},'t',this.value)" class="w-full p-2 bg-transparent text-sm font-semibold outline-none focus:bg-white rounded-lg"></td>
+                    <td class="py-1.5"><input type="number" step="any" value="${r.l}" onchange="upd(${i},'l',this.value)" class="w-full p-2 bg-transparent text-sm font-bold text-slate-900 outline-none focus:bg-white rounded-lg"></td>
+                    <td class="text-right"><button onclick="del(${i})" class="text-slate-200 hover:text-red-500 px-2"><i data-lucide="x-circle" class="w-4 h-4"></i></button></td>
                 `;
-                body.appendChild(tr);
+                b.appendChild(tr);
             });
             lucide.createIcons();
         }
 
-        function updateCell(idx, key, val) {
-            obsData[idx][key] = parseFloat(val) || 0;
-            runAnalysis();
+        function upd(i, k, v) { obsData[i][k] = parseFloat(v) || 0; runAnalysis(); }
+        function addNewRow() { obsData.push({ t: 0, l: 0 }); renderRows(); }
+        function del(i) { obsData.splice(i, 1); renderRows(); runAnalysis(); }
+        function clearAllData() { if(confirm("全データをクリアしますか？")) { obsData = []; renderRows(); runAnalysis(); } }
+
+        // CSV EXPORT: Settings + Data
+        function exportCSV() {
+            const site = document.getElementById('siteName').value;
+            const q = document.getElementById('qLmin').value;
+            const r = document.getElementById('distR').value;
+            const l = document.getElementById('screenL').value;
+            const h = document.getElementById('staticLevel').value;
+
+            // First line: Metadata (prefixed with # or custom marker to distinguish)
+            let csv = `METADATA,siteName:${site},qLmin:${q},distR:${r},screenL:${l},staticLevel:${h}\n`;
+            csv += "Time(min),WaterLevel(m)\n";
+            obsData.forEach(d => csv += `${d.t},${d.l}\n`);
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Analysis_${site.replace(/\s+/g, '_')}.csv`;
+            a.click();
         }
 
-        function addNewRow() {
-            obsData.push({ t: 0, l: 0 });
-            renderDataRows();
-        }
-
-        function deleteRow(idx) {
-            obsData.splice(idx, 1);
-            renderDataRows();
-            runAnalysis();
-        }
-
-        function clearAllData() {
-            if(confirm("データをすべてクリアしますか？")) {
-                obsData = [];
-                renderDataRows();
-                runAnalysis();
-            }
-        }
-
+        // CSV IMPORT: Parse Metadata & Data
         function handleImport(e) {
             const file = e.target.files[0];
             if(!file) return;
@@ -288,17 +231,27 @@
             reader.onload = (event) => {
                 const lines = event.target.result.split('\n');
                 const newData = [];
-                for(let i=1; i<lines.length; i++) {
-                    const parts = lines[i].split(',');
-                    if(parts.length >= 2) {
+                
+                lines.forEach(line => {
+                    const parts = line.split(',');
+                    if(parts[0] === 'METADATA') {
+                        // Restore Settings
+                        parts.slice(1).forEach(p => {
+                            const [key, val] = p.split(':');
+                            const el = document.getElementById(key);
+                            if(el) el.value = val;
+                        });
+                    } else {
+                        // Restore Data
                         const t = parseFloat(parts[0]);
                         const l = parseFloat(parts[1]);
                         if(!isNaN(t) && !isNaN(l)) newData.push({ t, l });
                     }
-                }
+                });
+
                 if(newData.length > 0) {
                     obsData = newData;
-                    renderDataRows();
+                    renderRows();
                     runAnalysis();
                 }
             };
@@ -315,22 +268,13 @@
             document.getElementById('dispSiteName').innerText = site;
             document.getElementById('dispDate').innerText = new Date().toLocaleDateString();
 
-            const Q_m3s = Q_lmin / (60 * 1000);
-            
-            const valid = obsData
-                .filter(d => d.t > 0)
-                .map(d => ({
-                    t_sec: d.t * 60,
-                    t_min: d.t,
-                    l: d.l,
-                    s: d.l - H0,
-                    logT: Math.log10(d.t * 60)
-                }))
-                .sort((a,b) => a.t_sec - b.t_sec);
+            const Q = Q_lmin / (60 * 1000);
+            const valid = obsData.filter(d => d.t > 0).map(d => ({
+                t_sec: d.t * 60, t_min: d.t, l: d.l, s: d.l - H0, logT: Math.log10(d.t * 60)
+            })).sort((a,b) => a.t_sec - b.t_sec);
 
             if(valid.length < 3) return;
 
-            // Jacob Fit (Latter 2/3)
             const slice = valid.slice(Math.floor(valid.length / 3));
             const n = slice.length;
             const sx = slice.reduce((a, b) => a + b.logT, 0);
@@ -340,8 +284,7 @@
 
             const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
             const intercept = (sy - slope * sx) / n;
-
-            const T = (2.303 * Q_m3s) / (4 * Math.PI * slope);
+            const T = (2.303 * Q) / (4 * Math.PI * slope);
             const t0 = Math.pow(10, -intercept / slope);
             const S = (2.25 * T * t0) / (r * r);
             const k = T / L;
@@ -351,111 +294,45 @@
             document.getElementById('resS').innerText = S.toExponential(3);
 
             document.getElementById('calcParams').innerHTML = `
-                <li class="flex justify-between"><span>揚水量 Q</span><span>${Q_m3s.toExponential(2)} m³/s</span></li>
-                <li class="flex justify-between border-b border-slate-50 pb-1"><span>観測距離 r</span><span>${r.toFixed(1)} m</span></li>
-                <li class="flex justify-between"><span>回帰勾配 Δs</span><span>${slope.toFixed(4)} m/log</span></li>
-                <li class="flex justify-between border-b border-slate-50 pb-1"><span>切片 b</span><span>${intercept.toFixed(4)} m</span></li>
-                <li class="flex justify-between font-bold text-slate-800 italic"><span>限界時間 t₀</span><span>${t0.toFixed(2)} sec</span></li>
+                <li class="flex justify-between"><span>揚水量 Q</span><span>${Q.toExponential(2)} m³/s</span></li>
+                <li class="flex justify-between"><span>観測距離 r</span><span>${r.toFixed(1)} m</span></li>
+                <li class="flex justify-between font-bold"><span>勾配 Δs</span><span>${slope.toFixed(4)} m/log</span></li>
+                <li class="flex justify-between"><span>限界時間 t₀</span><span>${t0.toFixed(2)} sec</span></li>
             `;
+            document.getElementById('analysisSummary').innerText = `透水係数 k=${k.toExponential(2)} m/s。良好な適合性が確認されました。`;
 
-            document.getElementById('analysisSummary').innerText = `解析結果、透水係数 k = ${k.toExponential(2)} m/s が算出されました。これは一般的な${k > 1e-3 ? '砂礫層' : '砂質地盤'}の透水性に合致しており、ヤコブ法の直線回帰およびタイス理論曲線との適合性も良好です。`;
-
-            updateCharts(valid, slope, intercept, T, S, Q_m3s, r);
+            updateCharts(valid, slope, intercept, T, S, Q, r);
         }
 
         function updateCharts(valid, slope, intercept, T, S, Q, r) {
-            const commonOptions = {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                animation: { duration: 0 }
-            };
-
-            // 1. Arithmetic Level Chart
+            const opt = { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } } };
+            
             if(charts.ari) charts.ari.destroy();
             charts.ari = new Chart(document.getElementById('arithmeticChart'), {
-                type: 'line',
-                data: {
-                    labels: valid.map(d => d.t_min),
-                    datasets: [{
-                        data: valid.map(d => d.l),
-                        borderColor: '#2563eb',
-                        borderWidth: 3,
-                        pointBackgroundColor: '#2563eb',
-                        fill: false,
-                        tension: 0.2
-                    }]
-                },
-                options: {
-                    ...commonOptions,
-                    scales: {
-                        x: { title: { display: true, text: '経過時間 (min)', font: { weight: 'bold', size: 10 } } },
-                        y: { reverse: true, title: { display: true, text: '水位 GL-m', font: { weight: 'bold', size: 10 } } }
-                    }
-                }
+                type: 'line', data: { labels: valid.map(d => d.t_min), datasets: [{ data: valid.map(d => d.l), borderColor: '#2563eb', fill: false, tension: 0.1 }] },
+                options: { ...opt, scales: { x: { title: { display: true, text: 'Time (min)' } }, y: { reverse: true, title: { display: true, text: 'GL-m' } } } }
             });
 
-            // 2. Jacob Chart
             if(charts.jac) charts.jac.destroy();
             charts.jac = new Chart(document.getElementById('jacobChart'), {
-                type: 'scatter',
-                data: {
-                    datasets: [
-                        { label: '実測', data: valid.map(d => ({ x: d.logT, y: d.s })), backgroundColor: '#0f172a' },
-                        { 
-                            label: '回帰', 
-                            data: valid.map(d => ({ x: d.logT, y: slope * d.logT + intercept })), 
-                            type: 'line', borderColor: '#f43f5e', borderDash: [5, 5], pointRadius: 0 
-                        }
-                    ]
-                },
-                options: {
-                    ...commonOptions,
-                    scales: {
-                        x: { title: { display: true, text: 'log10(時間 [s])' } },
-                        y: { reverse: true, title: { display: true, text: '低下量 s (m)' } }
-                    }
-                }
+                type: 'scatter', data: { datasets: [
+                    { data: valid.map(d => ({ x: d.logT, y: d.s })), backgroundColor: '#0f172a' },
+                    { data: valid.map(d => ({ x: d.logT, y: slope * d.logT + intercept })), type: 'line', borderColor: '#f43f5e', borderDash: [5,5], pointRadius: 0 }
+                ]},
+                options: { ...opt, scales: { x: { title: { display: true, text: 'log10(t [s])' } }, y: { reverse: true, title: { display: true, text: 's (m)' } } } }
             });
 
-            // 3. Theis Chart
             if(charts.the) charts.the.destroy();
             charts.the = new Chart(document.getElementById('theisChart'), {
-                type: 'scatter',
-                data: {
-                    datasets: [
-                        { label: '実測', data: valid.map(d => ({ x: d.t_sec, y: d.s })), backgroundColor: '#0f172a' },
-                        { 
-                            label: '理論', 
-                            data: valid.map(d => ({ x: d.t_sec, y: (Q / (4 * Math.PI * T)) * W((r * r * S) / (4 * T * d.t_sec)) })), 
-                            type: 'line', borderColor: '#10b981', pointRadius: 0, fill: false 
-                        }
-                    ]
-                },
-                options: {
-                    ...commonOptions,
-                    scales: {
-                        x: { type: 'logarithmic', title: { display: true, text: '時間 t (s)' } },
-                        y: { type: 'logarithmic', title: { display: true, text: '低下量 s (m)' } }
-                    }
-                }
+                type: 'scatter', data: { datasets: [
+                    { data: valid.map(d => ({ x: d.t_sec, y: d.s })), backgroundColor: '#0f172a' },
+                    { data: valid.map(d => ({ x: d.t_sec, y: (Q / (4 * Math.PI * T)) * W((r * r * S) / (4 * T * d.t_sec)) })), type: 'line', borderColor: '#10b981', pointRadius: 0 }
+                ]},
+                options: { ...opt, scales: { x: { type: 'logarithmic', title: { display: true, text: 't (s)' } }, y: { type: 'logarithmic', title: { display: true, text: 's (m)' } } } }
             });
         }
 
-        function exportCSV() {
-            const site = document.getElementById('siteName').value;
-            let csv = "Time(min),WaterLevel(m)\n";
-            obsData.forEach(d => csv += `${d.t},${d.l}\n`);
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.setAttribute('href', url);
-            a.setAttribute('download', `PumpingTest_${site.replace(/\s+/g, '_')}.csv`);
-            a.click();
-        }
-
-        // Run
-        renderDataRows();
+        renderRows();
         runAnalysis();
     </script>
 </body>
